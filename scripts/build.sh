@@ -11,7 +11,11 @@ pnpm install --prefer-frozen-lockfile --prefer-offline --loglevel debug --report
 echo "Building the Next.js project..."
 pnpm next build
 
-echo "Bundling server with tsup..."
-pnpm tsup src/server.ts --format cjs --platform node --target node20 --outDir dist --no-splitting --no-minify
+if [[ "${VERCEL:-}" == "1" ]]; then
+  echo "Vercel environment detected, skipping custom server bundle."
+else
+  echo "Bundling server with tsup..."
+  pnpm exec tsup src/server.ts --format cjs --platform node --target node20 --outDir dist --no-splitting --no-minify
+fi
 
 echo "Build completed successfully!"
