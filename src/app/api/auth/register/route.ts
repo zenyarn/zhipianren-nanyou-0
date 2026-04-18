@@ -58,10 +58,14 @@ export async function POST(request: NextRequest) {
         nickname: users.nickname,
       });
 
-    await sendWelcomeEmail(
-      user.email ?? email,
-      user.nickname ?? email.split('@')[0]
-    );
+    try {
+      await sendWelcomeEmail(
+        user.email ?? email,
+        user.nickname ?? email.split('@')[0]
+      );
+    } catch (error) {
+      console.error('欢迎邮件发送失败:', error);
+    }
 
     const token = await createSessionToken({
       userId: user.id,
