@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { db, users } from '@/db';
 import { createSessionToken, hashPassword, setAuthCookie } from '@/lib/auth';
 
+import { sendWelcomeEmail } from '@/lib/email';
+
 const registerSchema = z.object({
   email: z.string().trim().email('请输入正确的邮箱地址').transform((value) => value.toLowerCase()),
   password: z.string().min(8, '密码至少需要 8 位'),
@@ -55,6 +57,11 @@ export async function POST(request: NextRequest) {
         email: users.email,
         nickname: users.nickname,
       });
+
+    await sendWelcomeEmail(
+      user.email ?? email,
+      user.nickname ?? email.split('@')[0]
+    );
 
     const token = await createSessionToken({
       userId: user.id,
