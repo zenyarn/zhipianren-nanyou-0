@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { AuthNav } from '@/components/auth/auth-nav';
 import { boyfriends } from '@/lib/boyfriends';
 
 export default function Home() {
@@ -16,6 +17,10 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-purple-50 to-blue-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-gray-900">
       <div className="container mx-auto px-4 py-12 max-w-6xl">
+        <div className="mb-8 flex justify-end">
+          <AuthNav />
+        </div>
+
         {/* 标题区域 */}
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 bg-clip-text text-transparent mb-4">
@@ -23,6 +28,9 @@ export default function Home() {
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300">
             选择你的心动男友，开启浪漫对话 💕
+          </p>
+          <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+            登录后即可保存属于你的聊天记录，由你来发出第一句心动开场白。
           </p>
         </div>
 
