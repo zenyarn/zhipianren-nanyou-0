@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ImageGenerationClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
+import { nanoid } from 'nanoid';
+
+import { uploadToR2 } from '@/lib/r2';
 
 // 移除edge runtime以支持Node.js模块
+
+function getImageExtension(contentType: string) {
+  if (contentType.includes('jpeg') || contentType.includes('jpg')) {
+    return 'jpg';
+  }
+
+  if (contentType.includes('webp')) {
+    return 'webp';
+  }
+
+  if (contentType.includes('gif')) {
+    return 'gif';
+  }
+
+  return 'png';
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,9 +46,23 @@ export async function POST(request: NextRequest) {
     const helper = client.getResponseHelper(response);
 
     if (helper.success && helper.imageUrls.length > 0) {
+      const tempImageUrl = helper.imageUrls[0];
+      const imageResponse = await fetch(tempImageUrl);
+
+      if (!imageResponse.ok) {
+        throw new Error(`Failed to download generated image: ${imageResponse.status}`);
+      }
+
+      const arrayBuffer = await imageResponse.arrayBuffer();
+      const imageBuffer = Buffer.from(arrayBuffer);
+      const contentType = imageResponse.headers.get('content-type') || 'image/png';
+      const fileExtension = getImageExtension(contentType);
+      const fileName = `images/${nanoid()}.${fileExtension}`;
+      const permanentUrl = await uploadToR2(imageBuffer, fileName, contentType);
+
       return NextResponse.json({
         success: true,
-        imageUrl: helper.imageUrls[0],
+        imageUrl: permanentUrl,
       });
     } else {
       return NextResponse.json(
