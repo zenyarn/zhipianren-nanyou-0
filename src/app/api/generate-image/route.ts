@@ -3,6 +3,7 @@ import { ImageGenerationClient, Config, HeaderUtils } from 'coze-coding-dev-sdk'
 import { nanoid } from 'nanoid';
 
 import { uploadToR2 } from '@/lib/r2';
+import { getCurrentUser } from '@/lib/auth-session';
 
 // 移除edge runtime以支持Node.js模块
 
@@ -24,6 +25,12 @@ function getImageExtension(contentType: string) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { prompt, boyfriendName } = await request.json();
 
     if (!prompt) {

@@ -1,11 +1,21 @@
 import { NextRequest } from 'next/server';
 import { LLMClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
 import { getBoyfriendById, BoyfriendStyle } from '@/lib/boyfriends';
+import { getCurrentUser } from '@/lib/auth-session';
 
 // 移除edge runtime以支持Node.js模块
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getCurrentUser();
+
+    if (!user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { boyfriendId, messages } = await request.json();
 
     if (!boyfriendId || !messages) {
