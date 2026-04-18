@@ -2,7 +2,23 @@ import Link from 'next/link';
 
 import { AuthForm } from '@/components/auth/auth-form';
 
-export default function RegisterPage() {
+type RegisterPageProps = {
+  searchParams: Promise<{
+    redirect?: string | string[];
+  }>;
+};
+
+function normalizeRedirect(value: string | string[] | undefined) {
+  if (Array.isArray(value)) {
+    return value[0] || '/';
+  }
+
+  return value || '/';
+}
+
+export default async function RegisterPage({ searchParams }: RegisterPageProps) {
+  const { redirect } = await searchParams;
+
   return (
     <main className="min-h-screen bg-[radial-gradient(circle_at_top_right,_rgba(244,114,182,0.22),_transparent_30%),linear-gradient(135deg,_#fff7ed_0%,_#fff1f2_50%,_#fdf4ff_100%)] px-4 py-10">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-5xl items-center gap-10 lg:grid lg:grid-cols-[1.1fr_0.9fr]">
@@ -22,7 +38,7 @@ export default function RegisterPage() {
         </section>
 
         <section className="w-full max-w-md justify-self-end">
-          <AuthForm mode="register" />
+          <AuthForm mode="register" redirect={normalizeRedirect(redirect)} />
         </section>
       </div>
     </main>
