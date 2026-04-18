@@ -15,18 +15,25 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   imageUrl?: string;
-  timestamp: Date;
+  timestamp: string;
 }
 
 type ChatPageClientProps = {
   boyfriendId: BoyfriendStyle;
+  initialConversationId: string | null;
+  initialMessages: Message[];
 };
 
-export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
+export function ChatPageClient({
+  boyfriendId,
+  initialConversationId,
+  initialMessages,
+}: ChatPageClientProps) {
   const router = useRouter();
   const boyfriend = getBoyfriendById(boyfriendId);
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -77,8 +84,16 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
     return `${currentBoyfriend.name}，${currentBoyfriend.style}风格，${randomScene}。聊天语境：${context}`;
   };
 
-  const generateImage = async (currentBoyfriend: Boyfriend, context: string): Promise<string | null> => {
+  const generateImage = async (
+    currentBoyfriend: Boyfriend,
+    context: string,
+    assistantMessageId: string
+  ): Promise<string | null> => {
     try {
+      if (!conversationId) {
+        return null;
+      }
+
       setIsGeneratingImage(true);
       const prompt = generateImagePrompt(currentBoyfriend, context);
 
@@ -88,6 +103,9 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
         body: JSON.stringify({
           prompt,
           boyfriendName: currentBoyfriend.name,
+          boyfriendId: currentBoyfriend.id,
+          conversationId,
+          messageId: assistantMessageId,
         }),
       });
 
@@ -113,7 +131,7 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
       id: Date.now().toString(),
       role: 'user',
       content: input.trim(),
-      timestamp: new Date(),
+      timestamp: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -121,17 +139,13 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
     setIsLoading(true);
 
     try {
-      const chatHistory = messages.map((msg) => ({
-        role: msg.role,
-        content: msg.content,
-      }));
-
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           boyfriendId,
-          messages: [...chatHistory, { role: 'user', content: userMessage.content }],
+          conversationId,
+          message: userMessage.content,
         }),
       });
 
@@ -151,8 +165,9 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
         throw new Error('No reader available');
       }
 
-      const aiMessageId = (Date.now() + 1).toString();
+      const aiMessageId = `assistant-${Date.now() + 1}`;
       let fullContent = '';
+      let persistedAssistantMessageId: string | null = null;
 
       setMessages((prev) => [
         ...prev,
@@ -160,7 +175,7 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
           id: aiMessageId,
           role: 'assistant',
           content: '',
-          timestamp: new Date(),
+          timestamp: new Date().toISOString(),
         },
       ]);
 
@@ -177,36 +192,52 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
           const data = line.slice(6);
           if (data === '[DONE]') continue;
 
-          try {
-            const parsed = JSON.parse(data);
-            if (parsed.content) {
-              fullContent += parsed.content;
+          const parsed = JSON.parse(data);
+
+          if (parsed.type === 'content' && parsed.content) {
+            fullContent += parsed.content;
+            setMessages((prev) =>
+              prev.map((msg) =>
+                msg.id === aiMessageId ? { ...msg, content: fullContent } : msg
+              )
+            );
+          } else if (parsed.type === 'meta') {
+            if (parsed.conversationId) {
+              setConversationId(parsed.conversationId);
+            }
+
+            if (parsed.assistantMessageId) {
+              persistedAssistantMessageId = parsed.assistantMessageId;
               setMessages((prev) =>
                 prev.map((msg) =>
-                  msg.id === aiMessageId ? { ...msg, content: fullContent } : msg
+                  msg.id === aiMessageId ? { ...msg, id: parsed.assistantMessageId } : msg
                 )
               );
             }
-          } catch {
-            continue;
+          } else if (parsed.error) {
+            throw new Error(parsed.error);
           }
         }
       }
 
+      const currentAssistantMessageId = persistedAssistantMessageId ?? aiMessageId;
+
       if (fullContent && shouldGenerateImage(fullContent)) {
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.id === aiMessageId
+            msg.id === currentAssistantMessageId
               ? { ...msg, content: `${fullContent}\n\n📷 正在生成照片...` }
               : msg
           )
         );
 
-        const imageUrl = await generateImage(boyfriend, fullContent);
+        const imageUrl = persistedAssistantMessageId
+          ? await generateImage(boyfriend, fullContent, persistedAssistantMessageId)
+          : null;
 
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.id === aiMessageId
+            msg.id === currentAssistantMessageId
               ? { ...msg, content: fullContent, imageUrl: imageUrl || undefined }
               : msg
           )
@@ -220,7 +251,7 @@ export function ChatPageClient({ boyfriendId }: ChatPageClientProps) {
           id: Date.now().toString(),
           role: 'assistant',
           content: '抱歉，我好像走神了，能再说一遍吗？',
-          timestamp: new Date(),
+          timestamp: new Date().toISOString(),
         },
       ]);
     } finally {

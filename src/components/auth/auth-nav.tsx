@@ -11,9 +11,13 @@ type AuthUser = {
   nickname: string | null;
 };
 
-export function AuthNav() {
+type AuthNavProps = {
+  initialUser?: AuthUser | null;
+};
+
+export function AuthNav({ initialUser = null }: AuthNavProps) {
   const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(initialUser);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -41,7 +45,7 @@ export function AuthNav() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialUser]);
 
   async function handleLogout() {
     startTransition(async () => {

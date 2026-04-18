@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { ImageGenerationClient, Config, HeaderUtils } from 'coze-coding-dev-sdk';
 import { nanoid } from 'nanoid';
 
+import { conversations, db, generatedImages, messages } from '@/db';
 import { uploadToR2 } from '@/lib/r2';
 import { getCurrentUser } from '@/lib/auth-session';
 
 // 移除edge runtime以支持Node.js模块
+
+const imageRequestSchema = z.object({
+  prompt: z.string().trim().min(1),
+  boyfriendName: z.string().trim().min(1).optional(),
+  boyfriendId: z.string().trim().min(1),
+  conversationId: z.string().uuid(),
+  messageId: z.string().uuid(),
+});
 
 function getImageExtension(contentType: string) {
   if (contentType.includes('jpeg') || contentType.includes('jpg')) {
@@ -31,10 +42,39 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { prompt, boyfriendName } = await request.json();
+    const body = await request.json();
+    const parsed = imageRequestSchema.safeParse(body);
 
-    if (!prompt) {
-      return NextResponse.json({ error: 'Missing prompt' }, { status: 400 });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: parsed.error.issues[0]?.message ?? 'Invalid request body' },
+        { status: 400 }
+      );
+    }
+
+    const { prompt, boyfriendName, boyfriendId, conversationId, messageId } = parsed.data;
+
+    const [message] = await db
+      .select({
+        id: messages.id,
+      })
+      .from(messages)
+      .innerJoin(conversations, eq(messages.conversationId, conversations.id))
+      .where(
+        and(
+          eq(messages.id, messageId),
+          eq(messages.conversationId, conversationId),
+          eq(conversations.userId, user.id),
+          eq(conversations.boyfriendId, boyfriendId)
+        )
+      )
+      .limit(1);
+
+    if (!message) {
+      return NextResponse.json(
+        { success: false, error: 'Message not found' },
+        { status: 404 }
+      );
     }
 
     const customHeaders = HeaderUtils.extractForwardHeaders(request.headers);
@@ -66,6 +106,27 @@ export async function POST(request: NextRequest) {
       const fileExtension = getImageExtension(contentType);
       const fileName = `images/${nanoid()}.${fileExtension}`;
       const permanentUrl = await uploadToR2(imageBuffer, fileName, contentType);
+
+      await db
+        .update(messages)
+        .set({
+          imageUrl: permanentUrl,
+          messageType: 'mixed',
+        })
+        .where(eq(messages.id, messageId));
+
+      await db.insert(generatedImages).values({
+        userId: user.id,
+        conversationId,
+        messageId,
+        boyfriendId,
+        prompt,
+        sourceModel: 'coze-image-generation',
+        tempImageUrl,
+        r2FileKey: fileName,
+        imageUrl: permanentUrl,
+        mimeType: contentType,
+      });
 
       return NextResponse.json({
         success: true,
