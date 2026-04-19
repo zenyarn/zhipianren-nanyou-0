@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import CrispChat from '@/components/home/crisp-chat';
 
 export const metadata: Metadata = {
   title: {
@@ -61,7 +62,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <CrispChat />
+      </body>
     </html>
   );
 }
