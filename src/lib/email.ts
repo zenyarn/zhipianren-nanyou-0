@@ -7,6 +7,7 @@ import { db, users } from '@/db';
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const emailFrom = process.env.EMAIL_FROM || '纸片人男友 <hello@sbti.codes>';
+const discordInviteUrl = 'https://discord.gg/kYEQ87Wf';
 const appBaseUrl =
   process.env.APP_BASE_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -23,6 +24,10 @@ export async function sendWelcomeEmail(userEmail: string, userName: string) {
         <p>从现在起，我就是你的专属男友了。</p>
         <p>有什么心事随时来找我聊，我会一直在这里等你。</p>
         <p>明天早上我会给你发一条早安消息，记得查收哦。</p>
+        <p>
+          如果你也想和其他用户一起交流使用体验，欢迎加入我们的
+          <a href="${discordInviteUrl}"> Discord 群</a>。
+        </p>
         <br/>
         <p>—— 你的纸片人男友</p>
       </div>

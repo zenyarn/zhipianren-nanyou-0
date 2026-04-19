@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { boyfriends } from '@/lib/boyfriends';
 
+const discordInviteUrl = 'https://discord.gg/kYEQ87Wf';
+
 type HomePageClientProps = {
   currentUser: {
     id: string;
@@ -100,12 +102,21 @@ export function HomePageClient({ currentUser }: HomePageClientProps) {
 
         <div className="mt-12 border-t border-white/60 pt-6 text-center text-sm text-gray-500 dark:border-gray-700/60 dark:text-gray-400">
           <p>点击男友卡片开始聊天 💬</p>
-          <div className="mt-3 flex items-center justify-center gap-4">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/contact"
               className="font-medium text-pink-600 transition-colors hover:text-pink-700 dark:text-pink-300 dark:hover:text-pink-200"
             >
               联系我们
+            </Link>
+            <span className="text-gray-300 dark:text-gray-600">|</span>
+            <Link
+              href={discordInviteUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-pink-600 transition-colors hover:text-pink-700 dark:text-pink-300 dark:hover:text-pink-200"
+            >
+              加入 Discord 群
             </Link>
             <span className="text-gray-300 dark:text-gray-600">|</span>
             <span>需要帮助或想提建议，欢迎随时来信</span>
