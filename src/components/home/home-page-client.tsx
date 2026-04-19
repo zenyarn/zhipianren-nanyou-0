@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { AuthNav } from '@/components/auth/auth-nav';
@@ -97,8 +98,18 @@ export function HomePageClient({ currentUser }: HomePageClientProps) {
           ))}
         </div>
 
-        <div className="text-center mt-12 text-sm text-gray-500 dark:text-gray-400">
+        <div className="mt-12 border-t border-white/60 pt-6 text-center text-sm text-gray-500 dark:border-gray-700/60 dark:text-gray-400">
           <p>点击男友卡片开始聊天 💬</p>
+          <div className="mt-3 flex items-center justify-center gap-4">
+            <Link
+              href="/contact"
+              className="font-medium text-pink-600 transition-colors hover:text-pink-700 dark:text-pink-300 dark:hover:text-pink-200"
+            >
+              联系我们
+            </Link>
+            <span className="text-gray-300 dark:text-gray-600">|</span>
+            <span>需要帮助或想提建议，欢迎随时来信</span>
+          </div>
         </div>
       </div>
     </div>
